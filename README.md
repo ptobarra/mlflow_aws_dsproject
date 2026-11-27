@@ -361,6 +361,7 @@ nohup uv run mlflow server \
   --host 0.0.0.0 --port 5000 \
   --workers 1 \
   --allowed-hosts "*" \
+  --cors-allowed-origins "*" \
   --default-artifact-root s3://ptobarra-mlflowtracking1 \
   > mlflow.log 2>&1 &
 
@@ -380,6 +381,10 @@ Why these flags:
 
 - `--host 0.0.0.0` — listen on all interfaces, not just localhost.
 - `--allowed-hosts "*"` — MLflow 3.x only accepts `localhost` by default; without this, requests to the public DNS are rejected.
+- `--cors-allowed-origins "*"` — the UI calls the REST API (e.g. `runs/search`) from the public-DNS origin,
+  which MLflow 3.x blocks by default; without this the Runs list shows `INTERNAL_ERROR`. `"*"` is acceptable
+  here only because port 5000 is restricted to **My IP** (the DNS changes on every restart, so a fixed origin
+  would need updating each session).
 - `--workers 1` — keeps memory usage low on small instances.
 - `--default-artifact-root s3://…` — artifacts of **new** experiments go to S3.
 - `nohup … &` — runs in the background so the terminal stays usable and logs go to `mlflow.log`.
@@ -427,6 +432,7 @@ credentials are kept.
 | Browser: `ERR_CONNECTION_RESET` | Server not running / still starting / killed | Check `tail mlflow.log`, `curl localhost:5000/health` |
 | Browser: timeout | Security group missing port 5000 for your IP, or your IP changed | Edit inbound rule → Custom TCP 5000 → My IP |
 | Log: `Security middleware enabled with default settings (localhost-only)` | Missing `--allowed-hosts` | Restart with `--allowed-hosts "*"` |
+| UI Runs list shows `INTERNAL_ERROR`; log shows `Blocked cross-origin request` and `runs/search` → `403` | Missing `--cors-allowed-origins` | Restart with `--cors-allowed-origins "*"` |
 | `uv add`: *self-dependencies are not permitted* | Project named `mlflow` | `rm pyproject.toml && uv init --bare --name mlflow-server` |
 | Ctrl+C doesn't stop the server, logs print over the prompt | Server runs in background | `pkill -f "mlflow server"` (if needed `pkill -9 -f mlflow`, `sudo fuser -k 5000/tcp`) |
 | Shell shows `>` after a command | Unclosed quote | Ctrl+C and retype with both quotes |
@@ -481,7 +487,7 @@ sudo ss -ltnp | grep 5000                      # who is listening on 5000
   used both locally and on the EC2 server for reproducible environments.
 - **MLflow 3.x migration** — adapted the course code (written for MLflow 2.x) to MLflow 3: database backend
   instead of the deprecated file store, `log_model(name=...)`, model signatures, and the new
-  `--allowed-hosts` security middleware on the server.
+  `--allowed-hosts` / `--cors-allowed-origins` security middleware on the server.
 - **Right-sizing the server** — diagnosed OOM kills (`Exit 137`) on `t3.micro`; fixed with `t3.small`,
   2 GB swap and a single worker.
 - **Artifact store debugging** — traced an S3 `AccessDenied` to a globally-unique bucket name owned by
