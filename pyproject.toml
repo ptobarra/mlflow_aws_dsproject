@@ -1,0 +1,23 @@
+[project]
+name = "mlflow-aws-dsproject"
+version = "0.1.0"
+description = "MLflow 3 experiment tracking & model registry on AWS EC2 + S3"
+readme = "README.md"
+authors = [
+    { name = "ptobarra", email = "12190195+ptobarra@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.44.12",
+    "mlflow>=3.18.0",
+    "scikit-learn>=1.9.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
